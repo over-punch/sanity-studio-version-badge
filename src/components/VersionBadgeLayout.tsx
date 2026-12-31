@@ -36,6 +36,8 @@ interface CookieData {
 interface CompareVersionsResult {
 	shouldShow: boolean
 	packagesToCheck: PackageInfo[]
+	/** Cookie to write once the badge has mounted, or null to leave the stored one as is */
+	nextCookie: CookieData | null
 }
 
 /** Result of the npm registry fetch */
@@ -95,10 +97,13 @@ const compareVersions = (packages: PackageInfo[]): CompareVersionsResult => {
 	const stored = readCookie()
 	const currentVersions = Object.fromEntries(packages.map(({name, version}) => [name, version]))
 
-	// First visit — write cookie, show badge; check all packages against npm
+	// First visit — show badge, write cookie once mounted; check all packages against npm
 	if (!stored) {
-		writeCookie({versions: currentVersions, seenAt: Date.now()})
-		return {shouldShow: true, packagesToCheck: packages}
+		return {
+			shouldShow: true,
+			packagesToCheck: packages,
+			nextCookie: {versions: currentVersions, seenAt: Date.now()},
+		}
 	}
 
 	const {versions: storedVersions = {}, seenAt = 0} = stored
@@ -106,14 +111,11 @@ const compareVersions = (packages: PackageInfo[]): CompareVersionsResult => {
 	const hasUpdates = changedPackages.length > 0
 	const pastWindow = Date.now() - seenAt > SHOW_DURATION_MS
 
-	if (hasUpdates || pastWindow) {
-		writeCookie({versions: currentVersions, seenAt: Date.now()})
-	}
-
 	return {
 		shouldShow: local || hasUpdates || pastWindow,
 		// 7-day reminder has no changed packages, so no "new" labels needed
 		packagesToCheck: changedPackages,
+		nextCookie: hasUpdates || pastWindow ? {versions: currentVersions, seenAt: Date.now()} : null,
 	}
 }
 
@@ -172,12 +174,19 @@ const isStructureRoot = (): boolean => {
  */
 export const VersionBadgeLayout = ({packages = [], ...layoutProps}: VersionBadgeLayoutProps) => {
 	const [onStructureRoot, setOnStructureRoot] = useState<boolean>(isStructureRoot)
-	const [{shouldShow, packagesToCheck}] = useState<CompareVersionsResult>(() =>
+	const [{shouldShow, packagesToCheck, nextCookie}] = useState<CompareVersionsResult>(() =>
 		compareVersions(packages),
 	)
 	const [recentPackages, setRecentPackages] = useState<Set<string>>(new Set())
 	const [descriptions, setDescriptions] = useState<Record<string, string>>({})
 	const [dismissed, setDismissed] = useState(false)
+
+	// The Studio can render the layout several times before the first commit, re-running the
+	// initializer above each time. Writing the cookie during render would let a discarded render
+	// mark the update as seen, so the committed one would find nothing to show.
+	useEffect(() => {
+		if (nextCookie) writeCookie(nextCookie)
+	}, [])
 
 	// Defer npm registry fetches until after studio load to avoid slowing initial render
 	useEffect(() => {

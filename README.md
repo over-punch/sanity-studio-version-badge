@@ -1,7 +1,7 @@
 # sanity-studio-version-badge
 
 [![npm version](https://img.shields.io/npm/v/@overpunch/sanity-studio-version-badge.svg)](https://www.npmjs.com/package/@overpunch/sanity-studio-version-badge)
-[![Sanity Studio v3 – v6](https://img.shields.io/badge/Sanity%20Studio-v3%20%E2%80%93%20v6-f03e2f.svg)](#peer-dependencies)
+[![Sanity Studio v6 – v7](https://img.shields.io/badge/Sanity%20Studio-v6%20%E2%80%93%20v7-f03e2f.svg)](#peer-dependencies)
 [![license](https://img.shields.io/npm/l/@overpunch/sanity-studio-version-badge.svg)](./LICENSE)
 
 Sanity Studio plugin that shows installed `@overpunch` package versions in a fixed bottom-right badge on the structure root page. Surfaces recently published packages and reminds the team when updates are available.
@@ -84,28 +84,27 @@ This requires `resolveJsonModule` in your `tsconfig.json`. If you prefer to hard
 
 | Package | Version |
 |---|---|
-| `@sanity/icons` | `>=2 <6` |
-| `@sanity/ui` | `>=2 <5` |
-| `react` | `>=18` |
-| `sanity` | `>=3 <7` |
+| `react` | `^19.2.2` |
+| `react-dom` | `^19.2.2` |
+| `sanity` | `^6.27.0 \|\| ^7.0.0` |
 
-Together these ranges mean the plugin supports **Sanity Studio v3, v4, v5 and v6** from a single build.
+Together these ranges mean the plugin supports **Sanity Studio v6 (6.27 or later) and v7** from a single build. It needs Node.js 22.12 or later.
 
-Built and type-checked against `sanity` v5, `@sanity/ui` v4, `@sanity/icons` v5 and React 19.
+Built and type-checked against `sanity` v7, `@sanity/ui` v4, `@sanity/icons` v5 and React 19.
 
-### Why `@sanity/ui` stops at `<5` when `sanity` goes to `<7`
+### Why `@sanity/ui` is v4 when `sanity` is v7
 
-This looks like a mistake and is not one: **Studio v6 ships `@sanity/ui` v4, not v5.** The `@sanity/ui` cap tracks that library's own major, which lags the Studio's. `>=2 <5` is the correct range for a plugin that supports Studio v3 through v6.
+This looks like a mistake and is not one: **Studio v6 (from 6.27) and v7 ship `@sanity/ui` v4, not v5.** `@sanity/ui` has its own majors, which lag the Studio's. `@sanity/ui` (`^4.4.16`) and `@sanity/icons` (`^5.4.1`) are regular dependencies rather than peers, and resolve to the copies the Studio already ships.
 
-This plugin is installed as `studio.components.layout`, so it wraps the **entire** Studio — a single unresolved component blanks the whole app rather than one tool. `@sanity/ui` and `@sanity/icons` are therefore reached through [`@overpunch/sanity-ui-compat`](https://www.npmjs.com/package/@overpunch/sanity-ui-compat) rather than imported directly: `@sanity/ui` v4 declares `Tooltip` as `never` and `@sanity/icons` v5 declares `CloseIcon` as `never`, both of which still type-check at the import site and are `undefined` at runtime. Do not replace these with direct named imports.
+This plugin is installed as `studio.components.layout`, so it wraps the **entire** Studio — a single unresolved component blanks the whole app rather than one tool. `@sanity/ui` and `@sanity/icons` are therefore reached through [`@overpunch/sanity-ui-compat`](https://www.npmjs.com/package/@overpunch/sanity-ui-compat) rather than imported directly: `@sanity/ui` v4 declares `Tooltip` as `never` and `@sanity/icons` v5 declares `CloseIcon` as `never`, both of which still type-check at the import site and are `undefined` at runtime (from `@sanity/ui` 4.4.16, `Tooltip` is a stand-in that throws, which the compat layer detects from 0.1.5). Do not replace these with direct named imports.
 
 More broadly: `@sanity/ui` v4 moved `Tooltip`, `Menu`, `MenuButton`, `MenuItem`, `Code`, `Popover`, `Autocomplete`, `Toast` and `useToast` to subpath entries, and `@sanity/icons` v5 removed every named `*Icon` export — while both still declare the removed names as `never`. That is why a green build here proves the code *links*, not that it *renders*.
 
 ### Verification status
 
-- ✅ `npm run typecheck` passes clean against `sanity` v5 / `@sanity/ui` v4 / `@sanity/icons` v5.
+- ✅ `npm run typecheck` passes clean against `sanity` v7 / `@sanity/ui` v4 / `@sanity/icons` v5.
 - ✅ Running in three in-house Studios (Darden, TDF, MCKL).
-- ❌ **Not** exercised in a running Sanity v6 Studio beyond those. v6 support rests on the peer ranges and the compat layer, not on a certified v6 test pass.
+- ❌ **Not** exercised in a running Sanity v6 or v7 Studio beyond those. v6 and v7 support rests on the peer ranges and the compat layer, not on a certified test pass.
 
 ## Network & privacy
 
